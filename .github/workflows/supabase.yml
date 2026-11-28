@@ -1,0 +1,52 @@
+name: Deploy Supabase
+# One click from the Actions tab: applies the database migrations and content seed, deploys the
+# Edge Functions, sets their secrets and points sign-in emails at the live site.
+# Needs secrets SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD, ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SITE_URL: https://albhi07.github.io/alo/
+    steps:
+      - name: Check secrets
+        run: |
+          missing=""
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PROJECT_REF; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Link project
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Apply migrations and content
+        run: supabase db push --include-seed --password "$SUPABASE_DB_PASSWORD"
+      - name: Function secrets
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+        run: |
+          : > fn.env
+          [ -n "$ANTHROPIC_API_KEY" ] && echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY" >> fn.env || echo "::warning::ANTHROPIC_API_KEY not set: the tutor will be unavailable"
+          [ -n "$VAPID_PRIVATE_KEY" ] && { echo "VAPID_PRIVATE_KEY=$VAPID_PRIVATE_KEY"; echo "VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY"; echo "VAPID_SUBJECT=mailto:noreply@example.com"; } >> fn.env || true
+          if [ -s fn.env ]; then supabase secrets set --env-file fn.env --project-ref "$PROJECT_REF"; fi
+          rm -f fn.env
+      - name: Deploy functions
+        run: |
+          for f in supabase/functions/*/; do n=$(basename "$f"); [ "$n" = "_shared" ] && continue; supabase functions deploy "$n" --project-ref "$PROJECT_REF"; done
+      - name: Sign-in links go to the live site
+        run: |
+          curl -sf -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "content-type: application/json" \
+            -d "{\"site_url\":\"$SITE_URL\",\"uri_allow_list\":\"$SITE_URL**\"}" > /dev/null
+      - name: Rebuild the site with the Supabase settings
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run pages.yml --ref "${GITHUB_REF_NAME}"

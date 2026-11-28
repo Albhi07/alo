@@ -16,6 +16,9 @@ import { lesson as safetyLesson } from './ict-154/ch02-computer-safety/lesson'
 import { mcqs as safetyMcqs } from './ict-154/ch02-computer-safety/mcq'
 import { cqs as safetyCqs } from './ict-154/ch02-computer-safety/cq'
 import { methodSheets as safetyMethod } from './ict-154/ch02-computer-safety/method'
+import { lesson as sandhiLesson } from './bangla-102/ch04-sandhi/lesson'
+import { mcqs as sandhiMcqs } from './bangla-102/ch04-sandhi/mcq'
+import { methodSheets as sandhiMethod } from './bangla-102/ch04-sandhi/method'
 
 export interface ChapterContent {
   subject_code: string
@@ -31,6 +34,7 @@ export const CHAPTER_CONTENT: ChapterContent[] = [
   { subject_code: '109', number: 3, lessons: [algLesson], mcqs: algMcqs, cqs: algCqs, methodSheets: algMethod, drills: algDrills },
   { subject_code: '136', number: 2, lessons: [motionLesson], mcqs: motionMcqs, cqs: motionCqs, methodSheets: motionMethod, drills: motionDrills },
   { subject_code: '154', number: 2, lessons: [safetyLesson], mcqs: safetyMcqs, cqs: safetyCqs, methodSheets: safetyMethod },
+  { subject_code: '102', number: 4, lessons: [sandhiLesson], mcqs: sandhiMcqs, cqs: [], methodSheets: sandhiMethod },
 ]
 
 export const MOCKS: MockSrc[] = [mathMock01]
