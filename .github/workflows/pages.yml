@@ -23,6 +23,10 @@ jobs:
       - run: npx vite build
         env:
           BASE_PATH: /alo/
+          # Repository variables (not secrets): both values are public by design.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
       # GitHub Pages has no SPA rewrites: serve the app for unknown paths too.
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

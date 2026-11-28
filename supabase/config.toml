@@ -1,0 +1,2 @@
+# Minimal config so the Supabase CLI can link and push. Project settings live in the dashboard.
+project_id = "alo"
